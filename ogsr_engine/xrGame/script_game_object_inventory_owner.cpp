@@ -895,6 +895,13 @@ void CScriptGameObject::RestoreWeapon() { Actor()->SetWeaponHideState(INV_STATE_
 
 void CScriptGameObject::HideWeapon() { Actor()->SetWeaponHideState(INV_STATE_BLOCK_ALL, true); }
 
+// Блокировка всех слотов, кроме слота КПК: для зон без оружия, где разрешён 3D КПК (g_3d_pda).
+// Достать КПК клавишей можно только при включённом g_3d_pda (см. CInventory::Action), поэтому отдельной проверки флага не нужно.
+// Hide/Restore обязаны вызываться парно, маска у них одинаковая.
+void CScriptGameObject::RestoreWeaponNoPda() { Actor()->SetWeaponHideState(INV_STATE_BLOCK_ALL & ~(1u << PDA_SLOT), false); }
+
+void CScriptGameObject::HideWeaponNoPda() { Actor()->SetWeaponHideState(INV_STATE_BLOCK_ALL & ~(1u << PDA_SLOT), true); }
+
 int CScriptGameObject::animation_slot() const
 {
     CHudItem* hud_item = smart_cast<CHudItem*>(&object());

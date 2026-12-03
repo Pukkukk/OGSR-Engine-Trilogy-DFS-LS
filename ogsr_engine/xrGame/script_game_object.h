@@ -349,6 +349,8 @@ public:
 
     void HideWeapon();
     void RestoreWeapon();
+    void HideWeaponNoPda();
+    void RestoreWeaponNoPda();
 
     LPCSTR ProfileName();
     LPCSTR CharacterName();

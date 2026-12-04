@@ -323,6 +323,7 @@ public:
 class CCC_VidMode : public CCC_Token
 {
     u32 _dummy{};
+    xr_vector<xr_token> m_filtered;
 
 public:
     CCC_VidMode(LPCSTR N) : CCC_Token(N, &_dummy, nullptr) { bEmptyArgsHandled = FALSE; };
@@ -342,7 +343,39 @@ public:
         }
     }
     virtual void Status(TStatus& S) { xr_sprintf(S, sizeof(S), "%dx%d", psCurrentVidMode[0], psCurrentVidMode[1]); }
-    virtual const xr_token* GetToken() override { return vid_mode_token; }
+    // Список разрешений только с соотношением сторон 16:9. Используется и консолью (подсказки), и меню опций.
+    // Результат валиден до следующего вызова GetToken().
+    virtual const xr_token* GetToken() override
+    {
+        // true - оставлять только 16:9; false - показывать все режимы
+        constexpr bool only_16x9 = true;
+
+        m_filtered.clear();
+        if (only_16x9 && vid_mode_token)
+        {
+            for (const xr_token* t = vid_mode_token; t->name; ++t)
+            {
+                u32 w = 0, h = 0;
+                if (sscanf(t->name, "%ux%u", &w, &h) == 2 && w && h)
+                {
+                    // допуск 0.5%: пропускает 1366x768 и 1360x768, которые считаются 16:9, но не точно (16:10, 4:3, 5:4 и 21:9 отсеиваются)
+                    const long long lhs = static_cast<long long>(w) * 9;
+                    const long long rhs = static_cast<long long>(h) * 16;
+                    const long long diff = lhs > rhs ? lhs - rhs : rhs - lhs;
+                    if (diff * 200 > rhs)
+                        continue;
+                }
+                m_filtered.push_back(*t);
+            }
+            // если после фильтрации ничего не осталось - отдаём полный список
+            if (!m_filtered.empty())
+            {
+                m_filtered.push_back(xr_token{nullptr, 0});
+                return m_filtered.data();
+            }
+        }
+        return vid_mode_token;
+    }
     virtual void Info(TInfo& I) { xr_strcpy(I, sizeof(I), "change screen resolution WxH"); }
 
     virtual void fill_tips(vecTips& tips, u32 mode)
